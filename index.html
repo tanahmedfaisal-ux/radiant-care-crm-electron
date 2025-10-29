@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Radiant Care CRM - Hotline Datasheet (Upgraded)</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; }
+
+    :root{
+      --color-primary: #4f46e5;
+      --color-primary-600: #4338ca;
+      --color-bg: #0b1020;
+      --color-card: #0f1724;
+      --color-text: #e6eef8;
+      --color-muted: #9aa6c0;
+      --color-border: #1f2937;
+      --accent-teal: #059669;
+      --success: #059669;
+      --danger: #dc2626;
+    }
+
+    /* Light theme overrides */
+    :root.light {
+      --color-bg: #f3f4f6;
+      --color-card: #ffffff;
+      --color-text: #0f1724;
+      --color-muted: #6b7280;
+      --color-border: #e5e7eb;
+    }
+
+    body { background-color: var(--color-bg); color: var(--color-text); }
+    .card { background: var(--color-card); border: 1px solid var(--color-border); color: var(--color-text); }
+
+    .text-muted { color: var(--color-muted); }
+    .btn { padding: 0.45rem 0.8rem; border-radius: 0.5rem; font-weight:600; display:inline-flex; gap:0.5rem; align-items:center; justify-content:center; font-size:0.9rem; }
+    .btn-primary { background-color:var(--color-primary); color:white; }
+    .btn-ghost { background:transparent; border:1px solid var(--color-border); color:var(--color-text); }
+
+    input, select, textarea { background: transparent; border:1px solid var(--color-border); color:var(--color-text); padding:0.4rem 0.6rem; border-radius:0.45rem; font-size:0.95rem; }
+
+    input:focus, select:focus, textarea:focus { outline: none; box-shadow: 0 0 0 3px rgba(79,70,229,0.12); border-color:var(--color-primary); }
+
+    [x-cloak] { display: none !important; }
+
+    .step-tab { flex:1; padding:0.5rem 0.6rem; text-align:center; font-weight:600; border-bottom:3px solid transparent; cursor:pointer; color:var(--color-muted); font-size:0.9rem; }
+    .step-tab-active { color:var(--color-primary); border-bottom-color:var(--color-primary); }
+
+    .custom-scrollbar::-webkit-scrollbar { width:8px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.06); border-radius:6px; }
+
+    .data-table th { text-align:left; padding:0.45rem 0.75rem; color:var(--color-muted); font-weight:600; font-size:0.85rem; }
+    .data-table td { padding:0.5rem 0.75rem; border-bottom:1px solid var(--color-border); color:var(--color-text); font-size:0.9rem; }
+
+    .dense td, .dense th { padding:0.35rem 0.5rem; }
+
+    #message-area { transition: all .2s ease; position:sticky; top:4rem; z-index:40; }
+
+    .small { padding:0.25rem 0.5rem; font-size:0.85rem; border-radius:0.35rem; }
+    .compact-input { padding:0.28rem 0.45rem; font-size:0.9rem; }
+
+    .modal-backdrop { background: rgba(2,6,23,0.6); }
+
+  
+    /* Ensure dropdown options are readable in both themes */
+    select option { background-color: var(--color-card); color: var(--color-text); }
+    /* Smooth global transitions */
+    * { transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease; }
+    /* Slightly stronger scrollbar thumb for dark mode */
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); }
+    .light .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); }
+
+  </style>
+
+  <!-- Alpine.js -->
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+<body x-data="crmApp()" x-init="init()" :class="isDark ? '' : 'light'">
+
+  <!-- Header -->
+  <header class="card sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:var(--color-primary);">
+          <svg class="w-6 h-6 text-white" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16"/></svg>
+        </div>
+        <div>
+          <div class="text-lg font-bold" style="color:var(--color-primary)">{{}}</div>
+          <div class="text-sm text-muted">Radiant Care CRM — Hotline Datasheet</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <label class="text-sm text-muted">Theme</label>
+        <button @click="toggleTheme()" class="btn small" :class="isDark ? 'bg-primary text-white' : 'btn-ghost'">
+          <template x-if="isDark"><span>🌙 Dark</span></template>
+          <template x-if="!isDark"><span>☀️ Light</span></template>
+        </button>
+
+        <select x-model="exportRange" class="rounded-lg border px-2 py-1 text-sm compact-input">
+          <option value="all">Export All Session</option>
+          <option value="today">Export Today</option>
+          <option value="month">Export This Month</option>
+          <option value="year">Export This Year</option>
+          <option value="custom">Custom Range</option>
+        </select>
+
+        <div x-show="exportRange === 'custom'" x-cloak class="flex items-center gap-2">
+          <input type="date" x-model="startDate" class="rounded-lg border px-2 py-1 text-sm compact-input">
+          <input type="date" x-model="endDate" class="rounded-lg border px-2 py-1 text-sm compact-input">
+        </div>
+
+        <button @click="openExportSettings()" class="btn btn-primary small">Export Settings</button>
+
+        <label class="btn btn-ghost small cursor-pointer">
+          <input type="file" accept=".csv" @change="handleImport($event)" class="hidden" />
+          Import CSV
+        </label>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 overflow-y-auto py-6">
+    <div class="max-w-7xl mx-auto px-4">
+
+      <!-- Message area -->
+      <div id="message-area" class="hidden mx-auto rounded-lg p-3 mb-4 text-white max-w-3xl"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+        <!-- Left: Form -->
+        <div class="lg:col-span-3">
+          <form @submit.prevent="submitForm()" class="card rounded-2xl shadow p-0 overflow-hidden">
+
+            <div class="p-4 border-b" style="border-color:var(--color-border);">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-lg font-semibold" x-text="editModeTicketId ? 'Editing Ticket' : 'New Ticket Entry'"></h2>
+                  <div class="text-sm text-muted" x-text="editModeTicketId ? editModeTicketId : 'Fill the form to create a new ticket.'"></div>
+                </div>
+                <div class="text-sm text-muted">Records: <span x-text="crmRecords.length"></span></div>
+              </div>
+            </div>
+
+            <div class="flex border-b">
+              <div @click="currentStep = 1" :class="{'step-tab-active': currentStep === 1}" class="step-tab">Step 1: Caller</div>
+              <div @click="currentStep = 2" :class="{'step-tab-active': currentStep === 2}" class="step-tab">Step 2: Issue</div>
+              <div @click="currentStep = 3" :class="{'step-tab-active': currentStep === 3}" class="step-tab">Step 3: Details</div>
+            </div>
+
+            <div class="p-4 space-y-4">
+
+              <!-- Step 1 -->
+              <div x-show="currentStep === 1" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-sm text-muted">Date *</label>
+                  <input type="date" x-model="form.date" required class="w-full compact-input" />
+                </div>
+                <div>
+                  <label class="text-sm text-muted">Caller Phone *</label>
+                  <input type="tel" x-model="form.callerPhone" required pattern="01[0-9]{9}" placeholder="01xxxxxxxxx" class="w-full compact-input" />
+                </div>
+
+                <div>
+                  <label class="text-sm text-muted">Caller Name *</label>
+                  <input type="text" x-model="form.callerName" required class="w-full compact-input" />
+                </div>
+                <div>
+                  <label class="text-sm text-muted">Gender *</label>
+                  <select x-model="form.gender" required class="w-full compact-input">
+                    <option value="">Select...</option><option>Male</option><option>Female</option><option>Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="text-sm text-muted">Division *</label>
+                  <select x-model="form.division" @change="updateDistricts()" required class="w-full compact-input">
+                    <option value="">Select...</option>
+                    <template x-for="(d,i) in Object.keys(bangladeshData)" :key="i"><option :value="d" x-text="d"></option></template>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-sm text-muted">District *</label>
+                  <select x-model="form.district" required class="w-full compact-input">
+                    <option value="">Select division first...</option>
+                    <template x-for="(dist,i) in availableDistricts" :key="i"><option :value="dist" x-text="dist"></option></template>
+                  </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label class="text-sm text-muted">Full Address *</label>
+                  <input type="text" x-model="form.address" required class="w-full compact-input" />
+                </div>
+
+                <div>
+                  <label class="text-sm text-muted">Customer Sentiment</label>
+                  <select x-model="form.sentiment" class="w-full compact-input">
+                    <option value="Neutral">Neutral</option><option value="Positive">Positive</option><option value="Negative">Negative</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex justify-between">
+                <button type="button" @click="currentStep = 2" class="btn btn-primary small">Next: Issue</button>
+              </div>
+
+              <!-- Step 2 -->
+              <div x-show="currentStep === 2" x-cloak class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="text-sm text-muted">Call Type *</label>
+                    <select x-model="form.callType" @change="updateCategories()" required class="w-full compact-input">
+                      <option value="">Select...</option>
+                      <template x-for="(k,i) in Object.keys(categoryOptions)" :key="i"><option :value="k" x-text="k"></option></template>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="text-sm text-muted">Category *</label>
+                    <select x-model="form.category" required class="w-full compact-input">
+                      <option value="">Select call type first...</option>
+                      <template x-for="(c,i) in availableCategories" :key="i"><option :value="c" x-text="c"></option></template>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="text-sm text-muted">Product *</label>
+                    <select x-model="form.product" required class="w-full compact-input">
+                      <option value="">Select...</option><option value="N/A">N/A</option>
+                      <template x-for="(p,i) in productList" :key="i"><option :value="p.name" x-text="p.name"></option></template>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="text-sm text-muted">Assigned To</label>
+                    <select x-model="form.assignedTo" class="w-full compact-input">
+                      <option>N/A</option><option>Brand Management</option><option>Quality Assurance</option><option>Marketing & Dev</option><option>Sales</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="text-sm text-muted">Priority *</label>
+                    <select x-model="form.priority" required class="w-full compact-input">
+                      <option>Low</option><option>Medium</option><option>High</option><option>Urgent</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="text-sm text-muted">Status *</label>
+                    <select x-model="form.status" required class="w-full compact-input">
+                      <option>Open</option><option>In Progress</option><option>Closed</option>
+                    </select>
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label class="text-sm text-muted">Detail *</label>
+                    <textarea x-model="form.detail" required rows="3" class="w-full compact-input"></textarea>
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label class="text-sm text-muted">Follow-up Actions / Notes</label>
+                    <textarea x-model="form.followUpNotes" rows="2" class="w-full compact-input"></textarea>
+                  </div>
+
+                  <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-2 items-center bg-transparent p-2">
+                    <div class="flex items-center gap-2"><input type="checkbox" x-model="form.fcr" class="h-4 w-4"><label class="text-sm text-muted">FCR</label></div>
+                    <div class="flex items-center gap-2"><input type="checkbox" x-model="form.callbackRequired" class="h-4 w-4"><label class="text-sm text-muted">Callback Required?</label></div>
+                    <div x-show="form.callbackRequired" x-cloak>
+                      <label class="text-sm text-muted">Callback Time</label>
+                      <input type="datetime-local" x-model="form.callbackDateTime" class="compact-input" />
+                    </div>
+                  </div>
+
+                  <div x-show="form.product === 'Other'" x-cloak class="sm:col-span-2">
+                    <label class="text-sm text-muted">Other Product Name *</label>
+                    <input type="text" x-model="form.otherProduct" :required="form.product === 'Other'" class="w-full compact-input" />
+                  </div>
+                </div>
+
+                <div class="flex justify-between">
+                  <button type="button" @click="currentStep = 1" class="btn btn-ghost small">Previous</button>
+                  <button type="button" @click="currentStep = 3" class="btn btn-primary small">Next: Details</button>
+                </div>
+              </div>
+
+              <!-- Step 3 -->
+              <div x-show="currentStep === 3" x-cloak class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div><label class="text-sm text-muted">Source</label><input type="text" x-model="form.source" class="compact-input" /></div>
+                  <div><label class="text-sm text-muted">Campaign</label><input type="text" x-model="form.campaign" class="compact-input" /></div>
+                  <div>
+                    <label class="text-sm text-muted">Caller Age Range</label>
+                    <select x-model="form.ageRange" class="compact-input w-full">
+                      <option value="">Select...</option><option>&lt;18</option><option>18-25</option><option>26-35</option><option>36-45</option><option>46-60</option><option>60+</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div><label class="text-sm text-muted">Caller Age</label><input type="number" x-model="form.callerAge" class="compact-input" min="0" /></div>
+                  <div><label class="text-sm text-muted">Child Age</label><input type="text" x-model="form.childAge" class="compact-input" /></div>
+                  <div><label class="text-sm text-muted">Occupation</label><input type="text" x-model="form.occupation" class="compact-input" /></div>
+                  <div><label class="text-sm text-muted">Income Range</label>
+                    <select x-model="form.incomeRange" class="compact-input">
+                      <option value="">Select...</option><option>&lt; 20,000</option><option>20k-40k</option><option>40k-60k</option><option>60k-100k</option><option>&gt; 100k</option>
+                    </select>
+                  </div>
+                  <div><label class="text-sm text-muted">Family Members</label><input type="number" x-model="form.familyMembers" class="compact-input" min="1" /></div>
+                </div>
+
+                <div class="flex justify-between items-center">
+                  <div>
+                    <template x-if="editModeTicketId">
+                      <button type="button" @click="cancelEdit()" class="btn btn-ghost small">Cancel Edit</button>
+                    </template>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" @click="currentStep = 2" class="btn btn-ghost small">Previous</button>
+                    <button type="submit" :disabled="isSubmitting" class="btn btn-primary small" x-text="isSubmitting ? 'Saving...' : (editModeTicketId ? 'Update Record' : 'Submit Record')"></button>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+
+          </form>
+        </div>
+
+        <!-- Right: Dashboard -->
+        <div class="lg:col-span-2">
+          <div class="card p-4 rounded-2xl">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-md font-semibold">Live Dashboard</h3>
+              <input type="text" x-model="tableSearch" placeholder="Search..." class="compact-input" />
+            </div>
+
+            <div class="flex gap-2 mb-3">
+              <button @click="tableFilter='All'" :class="tableFilter==='All' ? 'bg-primary text-white' : 'btn-ghost'" class="small">All</button>
+              <button @click="tableFilter='Open'" :class="tableFilter==='Open' ? 'bg-primary text-white' : 'btn-ghost'" class="small">Open</button>
+              <button @click="tableFilter='In Progress'" :class="tableFilter==='In Progress' ? 'bg-primary text-white' : 'btn-ghost'" class="small">In Progress</button>
+              <button @click="tableFilter='Closed'" :class="tableFilter==='Closed' ? 'bg-primary text-white' : 'btn-ghost'" class="small">Closed</button>
+            </div>
+
+            <div class="overflow-y-auto custom-scrollbar">
+              <table class="min-w-full data-table dense">
+                <thead class="sticky top-0 bg-transparent">
+                  <tr><th>Caller</th><th>Status</th><th>Priority</th><th class="text-right">Actions</th></tr>
+                </thead>
+                <tbody>
+                  <template x-for="record in filteredRecords" :key="record.ticketId">
+                    <tr>
+                      <td>
+                        <div class="font-medium" x-text="record.callerName"></div>
+                        <div class="text-sm text-muted" x-text="record.callerPhone"></div>
+                        <div class="text-xs text-muted font-mono" x-text="record.ticketId"></div>
+                      </td>
+                      <td>
+                        <span class="px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full" :class="{'bg-red-100 text-red-800': record.status==='Open', 'bg-yellow-100 text-yellow-800': record.status==='In Progress', 'bg-green-100 text-green-800': record.status==='Closed'}" x-text="record.status"></span>
+                      </td>
+                      <td>
+                        <span class="px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full" :class="{'bg-red-100 text-red-800': record.priority==='High' || record.priority==='Urgent', 'bg-yellow-100 text-yellow-800': record.priority==='Medium', 'bg-gray-100 text-gray-800': record.priority==='Low'}" x-text="record.priority"></span>
+                      </td>
+                      <td class="text-right">
+                        <button @click="viewRecord(record.ticketId)" class="small btn-ghost" title="View">View</button>
+                        <button @click="editRecord(record.ticketId)" class="small btn-ghost" title="Edit">Edit</button>
+                        <button @click="confirmDelete(record.ticketId)" class="small btn-ghost text-red-400" title="Delete">Delete</button>
+                      </td>
+                    </tr>
+                  </template>
+
+                  <tr x-show="filteredRecords.length === 0">
+                    <td colspan="4" class="text-center py-6 text-muted">No matching records.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="mt-3 text-sm text-muted">Newest records shown first.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Modals -->
+
+  <!-- View Modal -->
+  <div x-show="isViewModalOpen" x-cloak @keydown.escape.window="isViewModalOpen=false" class="fixed inset-0 z-40 flex items-center justify-center">
+    <div class="modal-backdrop fixed inset-0" @click="isViewModalOpen=false"></div>
+    <div class="card rounded-lg z-50 max-w-3xl w-full p-4 overflow-auto" style="max-height:80vh;">
+      <div class="flex items-center justify-between mb-3">
+        <h4 class="font-semibold">Ticket: <span class="font-mono text-primary" x-text="viewingRecord.ticketId"></span></h4>
+        <button @click="isViewModalOpen=false" class="btn btn-ghost small">Close</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <template x-for="[key, value] in Object.entries(viewingRecord)" :key="key">
+          <div class="py-1 border-b" style="border-color:var(--color-border);">
+            <div class="text-sm text-muted" x-text="formatKey(key)"></div>
+            <div class="font-medium" x-text="(value === '' || value === null) ? 'N/A' : value"></div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Settings Modal -->
+  <div x-show="isExportSettingsOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center">
+    <div class="modal-backdrop fixed inset-0" @click="isExportSettingsOpen=false"></div>
+    <div class="card rounded-lg z-50 max-w-xl w-full p-4">
+      <div class="flex items-center justify-between mb-2">
+        <h4 class="font-semibold">Export Settings</h4>
+        <button @click="isExportSettingsOpen=false" class="btn btn-ghost small">Close</button>
+      </div>
+
+      <div class="text-sm text-muted mb-2">Select columns to include in CSV</div>
+      <div class="grid grid-cols-2 gap-2 max-h-60 overflow-auto">
+        <template x-for="(col, idx) in exportableColumns" :key="col">
+          <label class="flex items-center gap-2">
+            <input type="checkbox" :value="col" x-model="selectedExportColumns" class="h-4 w-4" />
+            <span x-text="col"></span>
+          </label>
+        </template>
+      </div>
+
+      <div class="mt-3 flex items-center gap-2 justify-end">
+        <button @click="isExportSettingsOpen=false" class="btn btn-ghost small">Cancel</button>
+        <button @click="exportData()" class="btn btn-primary small">Export CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete confirm modal -->
+  <div x-show="deleteConfirmId" x-cloak class="fixed inset-0 z-50 flex items-center justify-center">
+    <div class="modal-backdrop fixed inset-0" @click="deleteConfirmId=false"></div>
+    <div class="card rounded-lg z-50 max-w-sm w-full p-4">
+      <div class="mb-3">
+        <h4 class="font-semibold">Delete Record</h4>
+        <div class="text-sm text-muted">Are you sure you want to permanently delete <span class="font-mono" x-text="deleteConfirmId"></span>?</div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button @click="deleteConfirmId=false" class="btn btn-ghost small">Cancel</button>
+        <button @click="deleteRecord(deleteConfirmId)" class="btn small" style="background:var(--danger); color:white;">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden link for downloads -->
+  <a id="download-link" class="hidden"></a>
+
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('crmApp', () => ({
+
+        // state
+        currentStep: 1,
+        form: {},
+        crmRecords: [],
+        availableDistricts: [],
+        availableCategories: [],
+        tableSearch: '',
+        tableFilter: 'All',
+        exportRange: 'all',
+        startDate: '',
+        endDate: '',
+        editModeTicketId: null,
+        isViewModalOpen: false,
+        viewingRecord: {},
+        isSubmitting: false,
+        isExportSettingsOpen: false,
+        exportableColumns: [],
+        selectedExportColumns: [],
+        deleteConfirmId: false,
+        isDark: false, // default: light unless saved or OS prefers dark
+        // static
+        productList: [
+          { name: 'Kinder (Diaper)'},{ name: 'Kinder (Wipes)'},{ name: 'Redy'},{ name: 'Ujjal'},
+          { name: 'Gloz (Bar)'},{ name: 'Gloz (Liquid)'},{ name: 'Raxoll (Soap)'},{ name: 'Raxoll (HW)'},
+          { name: 'Sheuly'},{ name: 'Grace'}, { name: 'Comely'}, { name: 'Zein'}, { name: 'Other'}
+        ],
+        bangladeshData: {
+          "Dhaka":["Dhaka","Faridpur","Gazipur","Gopalganj","Kishoreganj","Madaripur","Manikganj","Munshiganj","Narayanganj","Narsingdi","Rajbari","Shariatpur","Tangail"],
+          "Chattogram":["Bandarban","Brahmanbaria","Chandpur","Chattogram","Cox's Bazar","Cumilla","Feni","Khagrachhari","Lakshmipur","Noakhali","Rangamati"],
+          "Rajshahi":["Bogura","Joypurhat","Naogaon","Natore","Nawabganj","Pabna","Rajshahi","Sirajganj"],
+          "Khulna":["Bagerhat","Chuadanga","Jashore","Jhenaidah","Khulna","Kushtia","Magura","Meherpur","Narail","Satkhira"],
+          "Barishal":["Barguna","Barishal","Bhola","Jhalokati","Patuakhali","Pirojpur"],
+          "Sylhet":["Habiganj","Moulvibazar","Sunamganj","Sylhet"],
+          "Rangpur":["Dinajpur","Gaibandha","Kurigram","Lalmonirhat","Nilphamari","Panchagarh","Rangpur","Thakurgaon"],
+          "Mymensingh":["Jamalpur","Mymensingh","Netrokona","Sherpur"]
+        },
+        categoryOptions: {
+          'Product Query/Complains':['Price Inquiry','Availability','Usage Instructions','Ingredients','Promotions', 'Product Defect','Packaging Issue','Quality Concern','Availability Issue','Misleading Information'],
+          'Distributor Query/Complains':['New Dealership','Distributor Terms','Existing Partner Query','Payment Issue','Delivery Issue'],
+          'Field Force Complains': ['Behavioral Issue', 'Performance Issue', 'Policy Violation'],
+          'Product Unavailability, Wholesale Offer': ['Stock Out', 'Offer Details', 'Order Placement'],
+          'Others': ['General Inquiry', 'Feedback', 'Suggestion']
+        },
+
+        get filteredRecords() {
+          if (!Array.isArray(this.crmRecords)) return [];
+          const search = this.tableSearch ? this.tableSearch.toLowerCase() : '';
+          return this.crmRecords.slice().reverse().filter(r => {
+            const matchesSearch = !search || Object.values(r).some(v => String(v||'').toLowerCase().includes(search));
+            const matchesFilter = (this.tableFilter === 'All') || (r.status === this.tableFilter);
+            return matchesSearch && matchesFilter;
+          });
+        },
+
+        init() {
+          // theme: default to light unless user saved a preference or OS prefers dark
+          try {
+            const savedTheme = localStorage.getItem('rclTheme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (savedTheme) this.isDark = savedTheme === 'dark';
+            else this.isDark = !!prefersDark; // if system prefers dark, enable dark; otherwise stay light
+            this.applyTheme();
+          } catch (e) { this.isDark = false; this.applyTheme(); }
+
+          // load records safely
+          try {
+            const raw = localStorage.getItem('rclCrmRecords');
+            if (raw && raw.length > 0) {
+              const parsed = JSON.parse(raw);
+              this.crmRecords = Array.isArray(parsed) ? parsed : [];
+            } else {
+              this.crmRecords = [];
+            }
+          } catch (e) {
+            console.error('Failed to parse rclCrmRecords. Resetting to []', e);
+            this.crmRecords = [];
+            localStorage.removeItem('rclCrmRecords');
+          }
+
+          this.resetForm();
+          // prepare exportable columns from form keys
+          const temp = this.generateSampleForm();
+          this.exportableColumns = Object.keys(temp);
+          this.selectedExportColumns = [...this.exportableColumns];
+        },
+
+        applyTheme() {
+          if (this.isDark) document.documentElement.classList.remove('light');
+          else document.documentElement.classList.add('light');
+          localStorage.setItem('rclTheme', this.isDark ? 'dark' : 'light');
+        },
+
+        toggleTheme() {
+          this.isDark = !this.isDark;
+          this.applyTheme();
+        },
+
+        generateTicketId() {
+          return `RCL-${Date.now()}-${Math.floor(Math.random()*1000)}`;
+        },
+
+        generateSampleForm() {
+          return {
+            ticketId: '',
+            date: '',
+            callerPhone: '',
+            callerName: '',
+            gender: '',
+            division: '',
+            district: '',
+            address: '',
+            sentiment: '',
+            callType: '',
+            category: '',
+            product: '',
+            otherProduct: '',
+            assignedTo: '',
+            priority: '',
+            status: '',
+            detail: '',
+            followUpNotes: '',
+            fcr: false,
+            callbackRequired: false,
+            callbackDateTime: '',
+            source: '',
+            campaign: '',
+            ageRange: '',
+            callerAge: '',
+            childAge: '',
+            occupation: '',
+            incomeRange: '',
+            familyMembers: ''
+          };
+        },
+
+        resetForm() {
+          this.form = {
+            ticketId: this.generateTicketId(),
+            date: new Date().toISOString().split('T')[0],
+            callType: '', status: 'Open', callerPhone: '', callerName: '', gender: '',
+            sentiment: 'Neutral', priority: 'Medium', division: '', district: '', address: '',
+            product: '', otherProduct: '', category: '', assignedTo: 'N/A',
+            detail: '', followUpNotes: '', fcr: false, callbackRequired: false, callbackDateTime: '',
+            source: '', campaign: '', ageRange: '',
+            callerAge: '', childAge: '', occupation: '', incomeRange: '', familyMembers: ''
+          };
+          this.editModeTicketId = null;
+          this.currentStep = 1;
+          this.updateDistricts();
+          this.updateCategories();
+        },
+
+        updateDistricts() {
+          this.availableDistricts = this.bangladeshData[this.form.division] || [];
+          if (!this.availableDistricts.includes(this.form.district)) this.form.district = '';
+        },
+
+        updateCategories() {
+          const ct = this.form.callType;
+          this.availableCategories = this.categoryOptions[ct] ? this.categoryOptions[ct].slice() : [];
+          if (!this.availableCategories.includes(this.form.category)) this.form.category = '';
+        },
+
+        saveRecords() {
+          try {
+            localStorage.setItem('rclCrmRecords', JSON.stringify(this.crmRecords));
+          } catch (e) {
+            console.error('Error saving records', e);
+            this.showMessage('error', 'Failed to save records to localStorage.');
+          }
+        },
+
+        submitForm() {
+          if (this.isSubmitting) return;
+          this.isSubmitting = true;
+
+          const requiredStep1 = ['date','callerPhone','callerName','gender','division','district','address'];
+          const requiredStep2 = ['callType','category','product','detail'];
+          let missing = [];
+
+          requiredStep1.forEach(f => { if (!this.form[f]) missing.push('Step 1: ' + f); });
+          requiredStep2.forEach(f => { if (!this.form[f]) missing.push('Step 2: ' + f); });
+          if (this.form.product === 'Other' && !this.form.otherProduct) missing.push('Step 2: Other Product Name');
+
+          if (missing.length > 0) {
+            this.showMessage('error', 'Please fill required fields. First missing: ' + missing[0]);
+            if (missing.some(m => m.startsWith('Step 1'))) this.currentStep = 1;
+            else if (missing.some(m => m.startsWith('Step 2'))) this.currentStep = 2;
+            this.isSubmitting = false;
+            return;
+          }
+
+          try {
+            const payload = JSON.parse(JSON.stringify(this.form));
+            if (this.editModeTicketId) {
+              const idx = this.crmRecords.findIndex(r => r.ticketId === this.editModeTicketId);
+              if (idx !== -1) {
+                this.crmRecords = this.crmRecords.map((r,i) => i===idx ? payload : r);
+                this.showMessage('success', `Record ${this.editModeTicketId} updated.`);
+              } else {
+                this.crmRecords = [...this.crmRecords, payload];
+                this.showMessage('success', 'Record saved (original not found).');
+              }
+            } else {
+              this.crmRecords = [...this.crmRecords, payload];
+              this.showMessage('success', `Record ${this.form.ticketId} submitted.`);
+            }
+            this.saveRecords();
+            this.resetForm();
+          } catch (e) {
+            console.error('submitForm error', e);
+            this.showMessage('error', 'Error saving record.');
+          } finally {
+            this.isSubmitting = false;
+          }
+        },
+
+        editRecord(ticketId) {
+          const rec = this.crmRecords.find(r => r.ticketId === ticketId);
+          if (!rec) return this.showMessage('error','Record not found.');
+          this.editModeTicketId = ticketId;
+          this.form = JSON.parse(JSON.stringify(rec));
+          this.updateDistricts();
+          this.updateCategories();
+          this.currentStep = 1;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        cancelEdit() {
+          this.resetForm();
+          this.showMessage('success','Edit cancelled.');
+        },
+
+        viewRecord(ticketId) {
+          this.viewingRecord = this.crmRecords.find(r => r.ticketId === ticketId) || {};
+          this.isViewModalOpen = true;
+        },
+
+        confirmDelete(ticketId) {
+          this.deleteConfirmId = ticketId;
+        },
+
+        deleteRecord(ticketId) {
+          this.crmRecords = this.crmRecords.filter(r => r.ticketId !== ticketId);
+          this.saveRecords();
+          this.deleteConfirmId = false;
+          this.showMessage('success','Record deleted.');
+        },
+
+        openExportSettings() {
+          this.isExportSettingsOpen = true;
+        },
+
+        exportData() {
+          if (!Array.isArray(this.crmRecords) || this.crmRecords.length === 0) return this.showMessage('error','No records to export.');
+
+          let recordsToExport = this.crmRecords.slice();
+          const now = new Date();
+          let start, end;
+
+          if (this.exportRange !== 'all') {
+            if (this.exportRange === 'today') {
+              start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0,0,0,0);
+              end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23,59,59,999);
+            } else if (this.exportRange === 'month') {
+              start = new Date(now.getFullYear(), now.getMonth(), 1);
+              end = new Date(now.getFullYear(), now.getMonth()+1, 0, 23,59,59,999);
+            } else if (this.exportRange === 'year') {
+              start = new Date(now.getFullYear(), 0, 1);
+              end = new Date(now.getFullYear(), 11, 31, 23,59,59,999);
+            } else if (this.exportRange === 'custom') {
+              if (!this.startDate || !this.endDate) return this.showMessage('error','Select start & end date for custom range.');
+              start = new Date(this.startDate); start.setHours(0,0,0,0);
+              end = new Date(this.endDate); end.setHours(23,59,59,999);
+            }
+            if (start && end) {
+              recordsToExport = recordsToExport.filter(r => {
+                const d = new Date(r.date);
+                return d >= start && d <= end;
+              });
+            }
+          }
+
+          if (!recordsToExport.length) return this.showMessage('error','No records for selected range.');
+
+          // Ensure selected columns
+          const cols = this.selectedExportColumns.length ? this.selectedExportColumns : this.exportableColumns;
+          const filename = `RCL_CRM_Export_${this.exportRange}_${new Date().toISOString().split('T')[0]}.csv`;
+          this.exportToCsv(filename, recordsToExport, cols);
+        },
+
+        exportToCsv(filename, data, columns) {
+          if (!Array.isArray(data) || data.length === 0) return;
+          const headers = columns;
+          const rows = data.map(r => {
+            return headers.map(h => {
+              const v = (r[h] === null || r[h] === undefined) ? '' : String(r[h]);
+              return `"${v.replace(/"/g,'""')}"`;
+            }).join(',');
+          });
+          const csv = [headers.join(','), ...rows].join('\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const link = document.createElement('a');
+          const url = URL.createObjectURL(blob);
+          link.setAttribute('href', url);
+          link.setAttribute('download', filename);
+          link.style.visibility = 'hidden';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          this.showMessage('success', `Exported ${rows.length} records to CSV.`);
+          this.isExportSettingsOpen = false;
+        },
+
+        handleImport(evt) {
+          const file = evt.target.files && evt.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const text = e.target.result;
+            try {
+              const parsed = this.parseCsv(text);
+              // Merge records: if ticketId exists, update; else append
+              let added = 0, updated = 0;
+              parsed.forEach(rec => {
+                if (!rec.ticketId) {
+                  // generate ticketId if missing
+                  rec.ticketId = this.generateTicketId();
+                }
+                const idx = this.crmRecords.findIndex(r => r.ticketId === rec.ticketId);
+                if (idx !== -1) {
+                  this.crmRecords[idx] = Object.assign({}, this.crmRecords[idx], rec);
+                  updated++;
+                } else {
+                  this.crmRecords.push(rec);
+                  added++;
+                }
+              });
+              this.saveRecords();
+              this.showMessage('success', `Import complete — ${added} added, ${updated} updated.`);
+            } catch (err) {
+              console.error(err);
+              this.showMessage('error', 'Failed to parse CSV. Make sure it is valid.');
+            }
+          };
+          reader.readAsText(file, 'UTF-8');
+          // reset input
+          evt.target.value = '';
+        },
+
+        parseCsv(text) {
+          // simple CSV parser: assumes header row, comma separated, quotes ok
+          const lines = text.split(/\r\n|\n/).filter(l=>l.trim().length>0);
+          if (lines.length < 1) return [];
+          const header = this.splitCsvLine(lines[0]);
+          const rows = [];
+          for (let i=1;i<lines.length;i++){
+            const cols = this.splitCsvLine(lines[i]);
+            const obj = {};
+            for (let j=0;j<header.length;j++){
+              const key = header[j].trim();
+              obj[key] = cols[j] !== undefined ? cols[j] : '';
+            }
+            rows.push(obj);
+          }
+          return rows;
+        },
+
+        splitCsvLine(line) {
+          const result = [];
+          let cur = '';
+          let inQuotes = false;
+          for (let i=0;i<line.length;i++) {
+            const ch = line[i];
+            if (ch === '"' ) {
+              if (inQuotes && line[i+1] === '"') { cur += '"'; i++; }
+              else inQuotes = !inQuotes;
+            } else if (ch === ',' && !inQuotes) {
+              result.push(cur);
+              cur = '';
+            } else cur += ch;
+          }
+          result.push(cur);
+          return result;
+        },
+
+        showMessage(type, text) {
+          const el = document.getElementById('message-area');
+          el.textContent = text;
+          el.className = 'mx-auto rounded-lg p-3 mb-4 max-w-3xl text-white';
+          if (type === 'success') el.style.background = 'var(--accent-teal)';
+          else if (type === 'warning') el.style.background = '#d97706';
+          else el.style.background = 'var(--danger)';
+          el.classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          setTimeout(()=>{ el.classList.add('hidden'); }, 5000);
+        },
+
+        formatKey(key) {
+          return key.replace(/([A-Z])/g,' $1').replace(/_/g,' ').replace(/\b\w/g, l => l.toUpperCase());
+        }
+
+      }));
+    });
+  </script>
+</body>
+</html>

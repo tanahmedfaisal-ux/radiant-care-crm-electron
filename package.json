@@ -1,0 +1,35 @@
+{
+  "name": "radiant-care-crm",
+  "productName": "Radiant Care CRM",
+  "version": "1.0.0",
+  "description": "Offline Radiant Care CRM packaged with Electron",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64"
+  },
+  "author": "You",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^26.0.0",
+    "electron-builder": "^23.0.3"
+  },
+  "build": {
+    "appId": "com.radiantcare.crm",
+    "productName": "Radiant Care CRM",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "directories": {
+      "buildResources": "build"
+    }
+  }
+}
